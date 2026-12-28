@@ -11,11 +11,15 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "numpy",
+    "scipy",
     "pandas",
     "datasets",
     "pyarrow",
     "matplotlib",
     "seaborn",
+    "scikit-learn>=1.10",
+    "joblib",
+    "threadpoolctl",
 ]
 
 [project.optional-dependencies]
