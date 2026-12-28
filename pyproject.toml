@@ -9,12 +9,21 @@ version = "0.1.0"
 description = "Task-oriented customer support chatbot with transformer-based intent classification and dialogue management."
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "numpy",
+    "pandas",
+    "datasets",
+    "pyarrow",
+    "matplotlib",
+    "seaborn",
+]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.3",
     "ruff>=0.9",
+    "ipykernel",
+    "jupyter",
 ]
 
 [tool.setuptools.packages.find]
