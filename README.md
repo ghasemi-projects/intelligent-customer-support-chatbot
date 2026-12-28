@@ -44,6 +44,36 @@ Install development dependencies:
 python -m pip install -e ".[dev]"
 ```
 
+## Reproduce the data preparation
+
+After the editable development install, run these commands from the repository root.
+
+```bash
+python scripts/download_banking77.py
+python scripts/download_clinc150.py
+python scripts/validate_datasets.py
+```
+
+Run `notebooks/02_data_preparation.ipynb` in the project kernel. It verifies the
+checked-in EDA notebook and reconstructs the OOS partitions from the pinned
+datasets and [selection manifest](configs/oos_selection.json). IDs are zero-based
+within each CLINC split. Rows are ordered by source ID before hashing. Private
+reviews, legacy exports and baseline models are unnecessary. Run exploratory
+analysis on a copy to preserve the approved notebook fingerprint.
+
+### Dataset attribution
+
+- [BANKING77](https://huggingface.co/datasets/PolyAI/banking77), PolyAI,
+  Casanueva et al. (2020), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  Training inputs undergo NFC and whitespace normalization, duplicate consolidation
+  and grouped allocation. Official test membership is unchanged.
+- [CLINC150 plus](https://huggingface.co/datasets/clinc/clinc_oos), Larson et al.
+  (2019), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+  The manifest selects training and validation rows and adds OOS categories.
+  Original text and labels are preserved in local exports.
+
+See [dataset configuration](configs/datasets.json) for citations and source revisions.
+
 ## Development
 
 ```bash
