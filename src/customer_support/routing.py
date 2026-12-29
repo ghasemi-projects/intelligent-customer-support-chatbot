@@ -70,7 +70,9 @@ def decision(logits, similarity, temperature, gate, labels):
 
 
 class Router:
-    """Handle standalone requests after contextual slot resolution."""
+    """Create once and reuse across standalone requests."""
+
+    MAX_REQUEST_CHARS = 4096
 
     def __init__(self):
         cfg, fit, self.gate = settings()
@@ -86,6 +88,30 @@ class Router:
             raise ValueError("Invalid index")
         self.model, self.tokenizer, self.labels = cal.load_runtime(cfg)
         self.encode = adv.encoder()
+
+    @classmethod
+    def validate_input(cls, text: str) -> None:
+        """Check raw input before normalization or contextual processing."""
+        if not isinstance(text, str):
+            raise TypeError("Expected a text request")
+        if len(text) > cls.MAX_REQUEST_CHARS:
+            raise ValueError(f"Request exceeds {cls.MAX_REQUEST_CHARS} characters")
+        if not text.strip():
+            raise ValueError("Request cannot be blank")
+        if "\x00" in text or any("\ud800" <= ch <= "\udfff" for ch in text):
+            raise ValueError("Invalid request text")
+
+    def analyze(self, text: str) -> dict:
+        """Return the classifier hypothesis even when routing rejects it."""
+        self.validate_input(text)
+        result = self.route(text)
+        return {
+            "predicted_intent": self.labels[str(result["prediction"])],
+            "calibrated_confidence": result["confidence"],
+            "oos_similarity": float(result["similarity"]),
+            "accepted": result["accepted"],
+            "rejection_reason": result["fallback"],
+        }
 
     def route(self, text):
         return self.route_with_logits(text)[0]
