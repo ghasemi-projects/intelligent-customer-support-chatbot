@@ -1,0 +1,9 @@
+{
+  "method": "global_temperature_scaling",
+  "temperature": 1.0264583448273876,
+  "model_config_sha256": "137b46c21508b2b670fc6cfa2b25b39021c2675a753260e24eee5273f66f3ac0",
+  "model_sha256": "cfd0df88d275d8cf66de21e81f8be9f339f8a0b07b4ef26d3192cb71dd632d0d",
+  "fit_sha256": "e403304dfed5553cfd5b475866ddd3201ca72ff7e317f2e752059a3931dd05b0",
+  "calibration_data_sha256": "738ca8aa1debad686930502f4f6dca18e68ceb0ba9ec96e8aa7850c0ac91e3ab",
+  "assignment_sha256": "7790ba5febf8d78599a93bff108f9c5d4b3f2c917a2e3be11897542079055824"
+}

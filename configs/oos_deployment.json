@@ -1,0 +1,45 @@
+{
+  "policy": "cosine_knn",
+  "k": 10,
+  "aggregation": "mean",
+  "accept_if_similarity_gte": 0.809428244829178,
+  "confidence_gate": false,
+  "fallback": "uncertain_or_out_of_scope",
+  "model": "BAAI/bge-small-en-v1.5",
+  "directory": "artifacts/advanced_oos",
+  "index": {
+    "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "files": {
+      "model.onnx": "828e1496d7fabb79cfa4dcd84fa38625c0d3d21da474a00f08db0f559940cf35",
+      "tokenizer.json": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+    },
+    "data": "56d7e275373a685da523dfc632a8c6714011ba6ce830b853a3f08185f1e1ebda",
+    "normalized_sha256": "5ef66beb02113d9a5087fd19052391c13ca05c225064d472b4d706f10eb98d26",
+    "processing": "normalize_input/CLS/L2/512/batch16/no-prefix",
+    "ort": "1.23.2",
+    "tokenizers": "0.22.2",
+    "sha256": "857d08483b584a0db20b1ed75fbf416b6fc901a5808bc66a1bd51858d8e832f6"
+  },
+  "shape": [
+    7999,
+    384
+  ],
+  "dtype": "float32",
+  "runtime": {
+    "onnxruntime": "1.23.2",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "intra_op_num_threads": 1,
+    "inter_op_num_threads": 1,
+    "execution_mode": "ORT_SEQUENTIAL",
+    "graph_optimization_level": "ORT_ENABLE_ALL"
+  },
+  "batch_size": 1,
+  "numpy": "2.6.0",
+  "verification_sha256": {
+    "scores.csv": "88fbb5abce5d45cfb1c596528f7e48dd2587191019f8b5ed46981977da28701f",
+    "metrics.json": "9cc894390e16144478bb47ff0b868c35c95fea86dfcc7f1f8e9f03472e3a9788",
+    "queries.npy": "c5f79032371f27e17cec8375b10d14849fb319fb6d7ce56e9517009de2772436"
+  }
+}
