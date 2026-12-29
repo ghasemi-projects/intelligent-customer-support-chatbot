@@ -1,0 +1,5 @@
+# Add to the existing CPU Transformer environment.
+onnx==1.19.1
+onnxruntime==1.23.2
+threadpoolctl
+psutil
