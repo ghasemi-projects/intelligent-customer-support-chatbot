@@ -139,7 +139,7 @@ def compare(rows, config, temp, index, queries):
         != dict(
             data=oos.HASHES,
             model=config["sha256"]["model.onnx"],
-            config=cal.sha(cal.CONFIG),
+            config=cal.sha(oos.COMPARISON_CONFIG),
             temperature=cal.sha(oos.TEMPERATURE),
             logits=cal.sha(path),
         )

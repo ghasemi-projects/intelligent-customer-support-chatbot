@@ -17,7 +17,8 @@ from customer_support.transformer import label_config
 
 CONFIG = PROJECT_ROOT / "configs/model_deployment.json"
 DATA = PROJECT_ROOT / "data/processed/banking77/calibration.parquet"
-OUTPUT = PROJECT_ROOT / "artifacts/calibration"
+OUTPUT = PROJECT_ROOT / "artifacts/roberta/calibration"
+ROBERTA_SHA = "f4618c37c6e8df4d4aa35c973cf45016a54067009a2a6e6ccce7aae2b90c2316"
 CALIBRATION_SHA = "738ca8aa1debad686930502f4f6dca18e68ceb0ba9ec96e8aa7850c0ac91e3ab"
 BINS = 15
 
@@ -60,7 +61,7 @@ def calibration_rows():
     return rows
 
 
-def infer(rows, config):
+def load_runtime(config):
     import onnxruntime as ort
     from transformers import AutoTokenizer
 
@@ -69,17 +70,27 @@ def infer(rows, config):
     labels = PROJECT_ROOT / config["labels_path"]
     runtime = config["runtime"]
     tok = config["tokenizer"]
+    roberta = config["model"] == "FacebookAI/roberta-base"
     if (
         model != folder / "model.onnx"
-        or labels != folder / "labels.json"
+        or labels != folder / ("config.json" if roberta else "labels.json")
         or set(config["sha256"]) != {p.name for p in folder.iterdir()}
         or any(
             sha(folder / file) != digest for file, digest in config["sha256"].items()
         )
     ):
         raise ValueError("Deployment package mismatch")
+    metadata = read(labels)
+    expected = json.loads(json.dumps(label_config()))
     if (
-        read(labels) != json.loads(json.dumps(label_config()))
+        any(metadata.get(k) != v for k, v in expected.items())
+        or (
+            roberta
+            and (
+                metadata["model_type"] != "roberta"
+                or config["sha256"]["model.onnx"] != ROBERTA_SHA
+            )
+        )
         or config["num_labels"] != 77
         or config["batch_size"] != 1
         or config["max_length"] != 128
@@ -116,20 +127,32 @@ def infer(rows, config):
     tokenizer = AutoTokenizer.from_pretrained(
         folder, use_fast=tok["use_fast"], local_files_only=tok["local_files_only"]
     )
-    scores = []
-    for text in rows.text:
-        batch = tokenizer(
-            [normalize_input(text)],
-            padding=tok["padding"],
-            truncation=tok["truncation"],
-            max_length=config["max_length"],
-            return_tensors="np",
-        )
-        logits = session.run(["logits"], dict(batch))[0]
-        if logits.shape != (1, config["num_labels"]) or not np.isfinite(logits).all():
-            raise ValueError("Invalid single-request logits")
-        scores.append(logits[0])
-    return np.asarray(scores, dtype=np.float64)
+    if (
+        not tokenizer.is_fast
+        or tokenizer.padding_side != "right"
+        or (roberta and tokenizer.add_prefix_space)
+        or [i.name for i in session.get_inputs()] != ["input_ids", "attention_mask"]
+        or session.get_outputs()[0].shape != ["batch", 77]
+    ):
+        raise ValueError("Unexpected tokenizer or runtime interface")
+    return session, tokenizer, metadata["id2label"]
+
+
+def classify(session, tokenizer, normalized):
+    batch = tokenizer(
+        [normalized], padding=True, truncation=True, max_length=128, return_tensors="np"
+    )
+    logits = session.run(["logits"], dict(batch))[0]
+    if logits.shape != (1, 77) or not np.isfinite(logits).all():
+        raise ValueError("Invalid single-request logits")
+    return logits.astype(np.float64)
+
+
+def infer(rows, config):
+    session, tokenizer, _ = load_runtime(config)
+    return np.vstack(
+        [classify(session, tokenizer, normalize_input(text)) for text in rows.text]
+    )
 
 
 def scaled_logits(logits, temperature):
@@ -228,6 +251,8 @@ def diagnostics(logits, y, temperature):
 
 def calibrate():
     config = read(CONFIG)
+    if config["sha256"]["model.onnx"] != ROBERTA_SHA:
+        raise ValueError("Expected the selected RoBERTa model")
     rows = calibration_rows()
     logits = infer(rows, config)
     y = rows.label.to_numpy(dtype=int)
@@ -241,6 +266,13 @@ def calibrate():
         metrics[name], bins[name], pred, confidence = diagnostics(logits, y, temp)
         np.testing.assert_array_equal(pred, predictions.prediction)
         predictions[name] = confidence
+        metrics[name]["confidence_percentiles"] = dict(
+            zip(
+                ("p05", "p25", "p50", "p75", "p95"),
+                np.percentile(confidence, [5, 25, 50, 75, 95]).tolist(),
+                strict=True,
+            )
+        )
     for key in ("accuracy", "macro_f1"):
         if metrics["before"][key] != metrics["after"][key]:
             raise ValueError("Unexpected classification change")

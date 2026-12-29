@@ -1,0 +1,39 @@
+{
+  "model": "distilbert/distilbert-base-uncased",
+  "dataset": "BANKING77",
+  "quantization": "dynamic INT8",
+  "model_path": "artifacts/optimization/onnx-int8/inference/model.onnx",
+  "tokenizer_path": "artifacts/optimization/onnx-int8/inference",
+  "labels_path": "artifacts/optimization/onnx-int8/inference/labels.json",
+  "num_labels": 77,
+  "batch_size": 1,
+  "max_length": 128,
+  "normalization": "customer_support.data.preparation.normalize_input",
+  "tokenizer": {
+    "transformers": "4.57.6",
+    "tokenizers": "0.22.2",
+    "use_fast": true,
+    "truncation": true,
+    "padding": true,
+    "local_files_only": true
+  },
+  "runtime": {
+    "onnxruntime": "1.23.2",
+    "providers": [
+      "CPUExecutionProvider"
+    ],
+    "intra_op_num_threads": 1,
+    "inter_op_num_threads": 1,
+    "execution_mode": "ORT_SEQUENTIAL",
+    "graph_optimization_level": "ORT_ENABLE_ALL"
+  },
+  "sha256": {
+    "config.json": "f7c12d59bb17d9a07593274a23743481be41d18225f001913e6dbd84b201902c",
+    "labels.json": "b283f09a84d4ed4b9d6a28e5c99ad6723ed2c1ad619869c6d5af44ba3f7ef596",
+    "model.onnx": "cfd0df88d275d8cf66de21e81f8be9f339f8a0b07b4ef26d3192cb71dd632d0d",
+    "special_tokens_map.json": "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3",
+    "tokenizer.json": "79ea220416a57ca8acdf069d71875d5d2ddadef66021aeb6c120a7c546c04344",
+    "tokenizer_config.json": "a3c9410f27554c6e26af779fd147e536c6c5f9e5cb0e6b8f38ddaa25e1b0f6af",
+    "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+  }
+}

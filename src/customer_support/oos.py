@@ -12,7 +12,9 @@ from customer_support.data.preparation import normalize_input
 from customer_support.transformer import label_config
 
 OUT = cal.PROJECT_ROOT / "artifacts/oos"
-TEMPERATURE = cal.OUTPUT / "temperature.json"
+# Keep the original MSP and energy comparison bound to its own classifier.
+COMPARISON_CONFIG = cal.CONFIG.with_name("distilbert_deployment.json")
+TEMPERATURE = cal.PROJECT_ROOT / "artifacts/calibration/temperature.json"
 HASHES = {
     "threshold.parquet": "067e1dd59e4afed67bd2e4e14a6d248c6bd15c68b9573fe15e2412a957af280d",
     "oos_development.parquet": "821928bbfd2d2e6545d9804cbbc5dc238f17a51ed65ddde5f0d6c803831918d6",
@@ -80,11 +82,11 @@ def development():
 
 
 def frozen_settings():
-    config = cal.read(cal.CONFIG)
+    config = cal.read(COMPARISON_CONFIG)
     fit = cal.read(TEMPERATURE)
     if (
         config != fit["deployment"]
-        or cal.sha(cal.CONFIG) != fit["config_sha256"]
+        or cal.sha(COMPARISON_CONFIG) != fit["config_sha256"]
         or fit["temperature"] != 1.0264583448273876
         or fit["assignment_sha256"] != FROZEN
         or not fit["optimizer"]["success"]
@@ -104,7 +106,7 @@ def score_requests():
     provenance = dict(
         data=HASHES,
         model=config["sha256"]["model.onnx"],
-        config=cal.sha(cal.CONFIG),
+        config=cal.sha(COMPARISON_CONFIG),
         temperature=cal.sha(TEMPERATURE),
         logits=cal.sha(OUT / "logits.npy"),
     )
@@ -194,7 +196,7 @@ def evaluate():
     if source != dict(
         data=HASHES,
         model=config["sha256"]["model.onnx"],
-        config=cal.sha(cal.CONFIG),
+        config=cal.sha(COMPARISON_CONFIG),
         temperature=cal.sha(TEMPERATURE),
         logits=cal.sha(OUT / "logits.npy"),
     ):

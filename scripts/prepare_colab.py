@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 
-def build():
+def build(*, roberta=False):
     from customer_support import transformer as ft
 
     ft.load_splits()
@@ -33,6 +33,9 @@ def build():
         ],
         *[f"data/processed/banking77/transformer_{role}.parquet" for role in ft.SPLITS],
     ]
+    if roberta:
+        files[1] = "notebooks/11_roberta_training.ipynb"
+        files.append("src/customer_support/roberta.py")
     payload = {name: (ROOT / name).read_bytes() for name in files}
     payload["configs/datasets.json"] = json.dumps(
         {
@@ -47,7 +50,9 @@ def build():
         {name: hashlib.sha256(data).hexdigest() for name, data in payload.items()},
         sort_keys=True,
     ).encode()
-    out = ROOT / "artifacts/colab/banking77.zip"
+    out = ROOT / (
+        "artifacts/roberta/colab.zip" if roberta else "artifacts/colab/banking77.zip"
+    )
     out.parent.mkdir(parents=True, exist_ok=True)
     with ZipFile(out, "w") as archive:
         for name, data in payload.items():
@@ -60,4 +65,8 @@ def build():
 
 
 if __name__ == "__main__":
-    build()
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--roberta", action="store_true")
+    build(roberta=parser.parse_args().roberta)

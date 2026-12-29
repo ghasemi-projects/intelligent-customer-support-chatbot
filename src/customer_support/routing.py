@@ -1,9 +1,11 @@
 """Standalone intent routing with a single cosine kNN acceptance gate."""
 
+import json
 from importlib.metadata import version
 
 import numpy as np
 import pandas as pd
+from scipy.special import softmax
 
 from customer_support import advanced_oos as adv
 from customer_support.data.preparation import normalize_input
@@ -20,7 +22,12 @@ def settings():
         cal.sha(cal.CONFIG) != fit["model_config_sha256"]
         or cfg["sha256"]["model.onnx"] != fit["model_sha256"]
         or fit["method"] != "global_temperature_scaling"
-        or fit["temperature"] != 1.0264583448273876
+        or fit["temperature"] != 1.2253886342232994
+        or fit["model_sha256"] != cal.ROBERTA_SHA
+        or fit["model"] != cfg["model"]
+        or fit["run"] != cfg["run"]
+        or fit["calibration_data_sha256"] != cal.CALIBRATION_SHA
+        or fit["assignment_sha256"] != cal.FROZEN
         or gate["runtime"] != cfg["runtime"]
         or gate["batch_size"] != cfg["batch_size"]
         or cfg["batch_size"] != 1
@@ -66,43 +73,28 @@ class Router:
     """Handle standalone requests after contextual slot resolution."""
 
     def __init__(self):
-        from transformers import AutoTokenizer
-
         cfg, fit, self.gate = settings()
         self.temperature = fit["temperature"]
-        folder = cal.PROJECT_ROOT / cfg["tokenizer_path"]
         path = adv.OUT / "index.npy"
-        if (
-            any(cal.sha(folder / f) != h for f, h in cfg["sha256"].items())
-            or cal.sha(path) != self.gate["index"]["sha256"]
-        ):
-            raise ValueError("Deployment package mismatch")
+        if cal.sha(path) != self.gate["index"]["sha256"]:
+            raise ValueError("Reference index mismatch")
         self.index = np.load(path)
         if (
             list(self.index.shape) != self.gate["shape"]
             or str(self.index.dtype) != self.gate["dtype"]
         ):
             raise ValueError("Invalid index")
-        self.labels = cal.read(folder / "labels.json")["id2label"]
-        self.tokenizer = AutoTokenizer.from_pretrained(
-            folder, local_files_only=True, use_fast=True
-        )
-        self.model = adv.session(folder / "model.onnx")
-        self.length = cfg["max_length"]
+        self.model, self.tokenizer, self.labels = cal.load_runtime(cfg)
         self.encode = adv.encoder()
 
     def route(self, text):
+        return self.route_with_logits(text)[0]
+
+    def route_with_logits(self, text):
         text = normalize_input(text)
-        inputs = self.tokenizer(
-            [text],
-            padding=True,
-            truncation=True,
-            max_length=self.length,
-            return_tensors="np",
-        )
-        logits = self.model.run(["logits"], dict(inputs))[0].astype(float)
+        logits = cal.classify(self.model, self.tokenizer, text)
         score = adv.similarity(self.index, self.encode([text])[0])
-        return decision(logits, score, self.temperature, self.gate, self.labels)
+        return decision(logits, score, self.temperature, self.gate, self.labels), logits
 
 
 def verify():
@@ -116,25 +108,56 @@ def verify():
         saved[["source_id", "split"]]
     ):
         raise ValueError("Development row mismatch")
-    errors = []
-    delta = 0.0
+    cfg, fit, gate = settings()
+    path = cal.OUTPUT / "temperature.json"
+    if (
+        cal.sha(path) != fit["fit_sha256"]
+        or cal.read(path)["temperature"] != fit["temperature"]
+        or cal.sha(cal.OUTPUT / "logits.npy") != fit["logits_sha256"]
+    ):
+        raise ValueError("Calibration evidence mismatch")
+    logits = cal.infer(rows, cfg)
+    expected = logits.argmax(1)
+    confidence = softmax(logits / fit["temperature"], axis=1).max(1)
+    print("Standalone reference ready", flush=True)
+    records = [router.route(text) for text in rows.text]
+    replay = pd.DataFrame(records)
+    np.testing.assert_array_equal(replay.prediction, expected)
+    np.testing.assert_allclose(replay.confidence, confidence, atol=1e-12, rtol=0)
+    np.testing.assert_array_equal(replay.accepted, saved.kNN_accepted)
+    np.testing.assert_array_equal(replay.similarity, saved.kNN)
+    for i, record in enumerate(records):
+        if record["intent"] != (
+            router.labels[str(expected[i])] if record["accepted"] else None
+        ) or record["fallback"] != (None if record["accepted"] else gate["fallback"]):
+            raise ValueError(f"Incorrect route at {i}")
+    print("Routes verified, repeating with reloaded sessions", flush=True)
+    del router
+    repeat = Router()
     for i, text in enumerate(rows.text):
-        result = router.route(text)
-        ref = saved.iloc[i]
-        delta = max(delta, abs(result["similarity"] - ref.kNN))
-        if (
-            result["accepted"] != ref.kNN_accepted
-            or result["prediction"] != ref.prediction
-            or abs(result["confidence"] - ref.MSP) > 1e-12
-        ):
-            errors.append(i)
-    print(
-        "Verified",
-        len(saved),
-        "rows. Max score difference",
-        delta,
-        "mismatches",
-        len(errors),
+        if repeat.route(text) != records[i]:
+            raise ValueError(f"Non-deterministic route at {i}")
+    bank = rows.label >= 0
+    accepted = bank & replay.accepted
+    result = dict(
+        rows=len(rows),
+        accepted_bank=int(accepted.sum()),
+        correct_accepted=int((accepted & replay.prediction.eq(rows.label)).sum()),
+        accepted_oos=int((~bank & replay.accepted).sum()),
+        changed_bank=int((bank & replay.prediction.ne(saved.prediction)).sum()),
+        changed_oos=int((~bank & replay.prediction.ne(saved.prediction)).sum()),
+        max_confidence_error=float(abs(replay.confidence - confidence).max()),
+        deterministic=True,
+        acceptance_changes=0,
+        model=fit["model_sha256"],
+        config=cal.sha(cal.CONFIG),
+        gate=cal.sha(cal.CONFIG.with_name("oos_deployment.json")),
     )
-    if errors:
-        raise ValueError(errors[:10])
+    out = cal.OUTPUT.parent / "routing"
+    out.mkdir(exist_ok=True, parents=True)
+    pd.concat([rows[["source_id", "split", "label"]], replay], axis=1).to_csv(
+        out / "replay.csv", index=False
+    )
+    np.save(out / "logits.npy", logits)
+    (out / "verification.json").write_text(json.dumps(result, indent=2))
+    print(result)

@@ -1,9 +1,12 @@
 {
   "method": "global_temperature_scaling",
-  "temperature": 1.0264583448273876,
-  "model_config_sha256": "137b46c21508b2b670fc6cfa2b25b39021c2675a753260e24eee5273f66f3ac0",
-  "model_sha256": "cfd0df88d275d8cf66de21e81f8be9f339f8a0b07b4ef26d3192cb71dd632d0d",
-  "fit_sha256": "e403304dfed5553cfd5b475866ddd3201ca72ff7e317f2e752059a3931dd05b0",
+  "temperature": 1.2253886342232994,
+  "model_config_sha256": "1fb124b8dccab44abc9992c5945045b2fe1945c207952467895b02e072691bb9",
+  "model_sha256": "f4618c37c6e8df4d4aa35c973cf45016a54067009a2a6e6ccce7aae2b90c2316",
+  "fit_sha256": "fbcd00e6cfd52e12f09b438fd92dbf8226c6e04c4c59acee40944ed0b4ea4ff3",
   "calibration_data_sha256": "738ca8aa1debad686930502f4f6dca18e68ceb0ba9ec96e8aa7850c0ac91e3ab",
-  "assignment_sha256": "7790ba5febf8d78599a93bff108f9c5d4b3f2c917a2e3be11897542079055824"
+  "assignment_sha256": "7790ba5febf8d78599a93bff108f9c5d4b3f2c917a2e3be11897542079055824",
+  "logits_sha256": "78bf7a8158dfa71d2f1473d97dbca56efb458fd799c8bf8ff7a19f1da02f2f75",
+  "model": "FacebookAI/roberta-base",
+  "run": "roberta-1-379e864bcf070693"
 }
