@@ -59,6 +59,9 @@ runs/
 *.sqlite3
 *.mdf
 *.ldf
+*.ndf
+*.bacpac
+*.trn
 
 # Logs
 logs/
@@ -68,7 +71,7 @@ logs/
 .vscode/
 .idea/
 
-# Local AI assistant settings
+# Local workspace settings
 AGENTS.md
 .codex/
 

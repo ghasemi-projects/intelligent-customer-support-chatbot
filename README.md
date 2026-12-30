@@ -1,87 +1,60 @@
+# Intelligent Banking Customer Support Chatbot
 
-# Intelligent Customer Support Chatbot
+A local banking assistant for 77 English-language intents. It handles multi-turn requests using synthetic SQL Server records.
 
-A task-oriented customer support chatbot focused on transformer-based intent classification, confidence calibration, out-of-scope detection, and multi-turn dialogue management.
+## Demo
 
-## Project Objectives
+<img src="docs/images/chatbot-demo.jpg" alt="Banking Assistant transfer cancellation conversation" width="600">
 
-- Compare classical machine learning and transformer-based models.
-- Fine-tune pretrained transformers for intent classification.
-- Evaluate model generalization, robustness, and calibration.
-- Implement context-aware dialogue management.
-- Integrate the selected model with a REST API and database.
+Multi-turn transfer cancellation with reference collection, explicit confirmation and simulated execution.
 
-## Planned Technology Stack
+## Features
 
-- Python
-- NumPy, Pandas, Scikit-learn
-- PyTorch, Hugging Face Transformers
-- FastAPI, Pydantic
-- SQL Server, SQLAlchemy
-- HTML, CSS, JavaScript
-- Pytest, Ruff
-- Docker, GitHub Actions
+- Answer banking questions with templates and clarify missing or conflicting details.
+- Check transaction status and track card deliveries.
+- Simulate card blocking and transfer cancellation after eligibility checks and explicit confirmation.
+- Flag potential security incidents, handle out-of-scope requests and collect feedback on replies.
 
-## Installation
+Simulations leave balances, cards and transactions unchanged. All local sessions share one server-configured demo customer without user authentication.
 
-Requires Python 3.12 for local development.
+## Architecture
 
-```bash
-git clone https://github.com/ghasemi-projects/intelligent-customer-support-chatbot.git
-cd intelligent-customer-support-chatbot
-python -m venv .venv
-```
+The browser sends requests to FastAPI. The dialogue manager resolves contextual replies before classifying new requests and saves conversation state in SQL Server.
 
-Activate the virtual environment on Windows:
+RoBERTa INT8 predicts the intent with temperature-scaled confidence. A separate BGE router accepts requests based on mean cosine similarity to the ten nearest training examples. Confidence does not gate acceptance.
 
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
+## Technology stack
 
-Install development dependencies:
+| Layer | Technologies |
+| --- | --- |
+| Interface and API | HTML, CSS, JavaScript, Python 3.12, FastAPI, Pydantic |
+| Machine learning | scikit-learn, PyTorch, Hugging Face Transformers, ONNX Runtime (CPU) |
+| Persistence | SQL Server 2022, SQLAlchemy, pyodbc, Alembic |
 
-```bash
-python -m pip install -e ".[dev]"
-```
+## Benchmark results
 
-## Reproduce the data preparation
+[Evaluation](notebooks/10_final_model_evaluation.ipynb) covers all 3,080 official BANKING77 test requests before scope rejection, with 40 examples per intent.
 
-After the editable development install, run these commands from the repository root.
+| Classifier | Accuracy | Macro precision | Macro recall | Macro F1 | Weighted F1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| TF-IDF + logistic regression | 91.40% | 91.68% | 91.40% | 91.40% | 91.40% |
+| DistilBERT ONNX INT8 | 91.20% | 91.62% | 91.20% | 91.20% | 91.20% |
+| RoBERTa ONNX INT8 | 93.08% | 93.34% | 93.08% | 93.09% | 93.09% |
 
-```bash
-python scripts/download_banking77.py
-python scripts/download_clinc150.py
-python scripts/validate_datasets.py
-```
+**Calibration.** Temperature scaling reduced RoBERTa's expected calibration error (ECE) from **4.69% to 1.69%** without changing predicted classes.
 
-Run `notebooks/02_data_preparation.ipynb` in the project kernel. It verifies the
-checked-in EDA notebook and reconstructs the OOS partitions from the pinned
-datasets and [selection manifest](configs/oos_selection.json). IDs are zero-based
-within each CLINC split. Rows are ordered by source ID before hashing. Private
-reviews, legacy exports and baseline models are unnecessary. Run exploratory
-analysis on a copy to preserve the approved notebook fingerprint.
+**Out-of-scope detection.** The router accepted 3,030 of 3,080 banking requests and rejected 210 of 212 selected CLINC150 requests. Out-of-scope F1 was **88.98%** and AUROC was **0.9982**.
 
-### Dataset attribution
+**Limitations.** Earlier test results informed model development, so the benchmark is not an independent estimate of generalization. Removing 153 training-linked near-duplicates reduced RoBERTa macro F1 by 0.178 percentage points. Typos and unfamiliar phrasing can lead to incorrect routing or rejection of security-sensitive requests.
 
-- [BANKING77](https://huggingface.co/datasets/PolyAI/banking77), PolyAI,
-  Casanueva et al. (2020), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-  Training inputs undergo NFC and whitespace normalization, duplicate consolidation
-  and grouped allocation. Official test membership is unchanged.
-- [CLINC150 plus](https://huggingface.co/datasets/clinc/clinc_oos), Larson et al.
-  (2019), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
-  The manifest selects training and validation rows and adds OOS categories.
-  Original text and labels are preserved in local exports.
+## Run locally
 
-See [dataset configuration](configs/datasets.json) for citations and source revisions.
+**A fresh clone cannot run without the frozen model artifacts.** Follow the [Windows setup guide](docs/setup.md) for installation, artifact restoration, database setup and reproduction instructions.
 
-## Development
+## Data and model attribution
 
-```bash
-python -m ruff check .
-python -m ruff format --check .
-python -m pytest
-```
+- [BANKING77](https://huggingface.co/datasets/PolyAI/banking77), PolyAI, Casanueva et al. (2020), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Training data underwent NFC and whitespace normalization, duplicate consolidation and grouped splitting. Official test membership was preserved.
+- [CLINC150 plus](https://huggingface.co/datasets/clinc/clinc_oos), Larson et al. (2019), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). AI-assisted review informed the selection. The [selection manifest](configs/oos_selection.json) assigns categories to selected training and validation rows while preserving original text and labels.
+- [RoBERTa-base](https://huggingface.co/FacebookAI/roberta-base) from Facebook AI was fine-tuned and quantized for intent classification. [BGE-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5) from BAAI provides embeddings. [DistilBERT](https://huggingface.co/distilbert/distilbert-base-uncased) from Hugging Face was fine-tuned for comparison.
 
-## Project Status
-
-Under active development.
+See the [dataset configuration](configs/datasets.json) for source revisions and citations.
