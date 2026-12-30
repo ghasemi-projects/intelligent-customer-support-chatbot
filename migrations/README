@@ -1,0 +1,12 @@
+SQL Server 2022 migrations
+
+Preview SQL from the repository root without a database connection.
+
+    python -m alembic upgrade head --sql
+    python -m alembic downgrade a8bbb127e341:base --sql
+
+Online mode reads DB_SERVER and DB_NAME through the project engine. Omit
+DB_USER and DB_PASSWORD for Windows authentication. DB_DRIVER defaults to
+ODBC Driver 18 for SQL Server. DB_TRUST_SERVER_CERTIFICATE defaults to no.
+
+The initial downgrade drops all application tables and their data.

@@ -13,7 +13,6 @@ dependencies = [
     "numpy",
     "scipy",
     "pandas",
-    "datasets",
     "pyarrow",
     "matplotlib",
     "seaborn",
@@ -23,7 +22,19 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+runtime = [
+    "numpy==2.6.0",
+    "onnxruntime==1.23.2",
+    "transformers==4.57.6",
+    "tokenizers==0.22.2",
+]
+database = [
+    "SQLAlchemy==2.1.10",
+    "pyodbc==5.5.0",
+    "alembic==1.20.1",
+]
 dev = [
+    "datasets",
     "pytest>=8.3",
     "ruff>=0.9",
     "ipykernel",
