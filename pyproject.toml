@@ -22,6 +22,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+test = [
+    "pytest==9.2.0",
+    "httpx==0.28.1",
+]
 api = [
     "fastapi==0.170.7",
     "uvicorn==0.58.0",
@@ -54,6 +58,7 @@ customer_support = ["frontend/index.html", "frontend/styles.css", "frontend/app.
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["integration: opt-in tests against local SQL Server Express"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
