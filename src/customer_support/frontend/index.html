@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Banking Assistant | Customer support</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <svg class="waves" viewBox="0 0 460 120" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="#245e50" d="M0 120C230 120 212 0 460 0V120Z"/>
+        <path fill="#30705d" d="M165 120C295 98 330 12 460 7V120Z"/>
+      </svg>
+      <svg class="bank" viewBox="0 0 56 56" aria-hidden="true">
+        <path d="M2 18 28 3l26 15H2ZM6 46h44v6H6zM2 52h52M9 18v28m5 0V18m11 0v28m6 0V18m11 0v28m5 0V18"/>
+        <circle cx="28" cy="12" r="1" fill="currentColor"/>
+      </svg>
+      <div>
+        <h1>Banking Assistant</h1>
+        <p>Customer support</p>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <p id="availability" role="status" data-status="unknown">Service status unknown</p>
+      <button id="new-conversation" type="button" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 3v6h6M3 9a9 9 0 1 1 0 6"/>
+        </svg>
+        New conversation
+      </button>
+    </div>
+
+    <section class="welcome" aria-labelledby="welcome-title">
+      <h2 id="welcome-title">How can we help?</h2>
+      <p>Get assistance with your everyday banking needs.</p>
+      <div class="actions">
+        <button type="button" data-message="Why is my bank transfer still showing as pending?" disabled>Track a transfer</button>
+        <button type="button" data-message="How do I activate my new card?" disabled>Card enquiries</button>
+        <button type="button" data-message="My new card has not arrived yet. Can I track its delivery?" disabled>Card delivery</button>
+        <button type="button" data-message="What should I do if my card details have been compromised?" disabled>Security support</button>
+      </div>
+    </section>
+
+    <div id="messages" role="log" aria-label="Conversation" aria-relevant="additions"></div>
+    <template id="user-message">
+      <p class="bubble user" role="group" aria-label="You"></p>
+    </template>
+    <template id="assistant-message">
+      <div class="assistant">
+        <svg class="avatar" viewBox="0 0 32 32" role="img" aria-label="Assistant">
+          <rect x="4" y="8" width="24" height="20" rx="6"/>
+          <path d="M16 3v5M1 16v4m30-4v4m-19 2h8M11 15v1m10-1v1"/>
+        </svg>
+        <div>
+          <p class="bubble"></p>
+          <div class="rating" role="group" aria-label="Rate this response">
+            <span role="status">Rate this response</span>
+            <button type="button" name="rating" value="1" aria-label="1 star" disabled>☆</button>
+            <button type="button" name="rating" value="2" aria-label="2 stars" disabled>☆</button>
+            <button type="button" name="rating" value="3" aria-label="3 stars" disabled>☆</button>
+            <button type="button" name="rating" value="4" aria-label="4 stars" disabled>☆</button>
+            <button type="button" name="rating" value="5" aria-label="5 stars" disabled>☆</button>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <section id="confirmation" aria-labelledby="confirm-title" tabindex="-1" hidden>
+      <div>
+        <h3 id="confirm-title">Confirm simulated action</h3>
+        <p>This simulation makes no real banking changes.</p>
+      </div>
+      <button class="primary" type="button" value="confirm" disabled>Confirm</button>
+      <button type="button" value="cancel" disabled>Cancel</button>
+    </section>
+    <p id="loading" role="status" hidden>Processing your request…</p>
+    <p id="error" role="alert" tabindex="-1" hidden></p>
+
+    <footer>
+      <form method="post" aria-label="Send a message" autocomplete="off">
+        <textarea aria-label="Message" aria-describedby="privacy" name="message"
+                  rows="1" maxlength="4096" placeholder="Type your message…" disabled></textarea>
+        <button class="primary" type="submit" aria-label="Send message" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m2 10 20-8-8 20-3-9-9-3Zm9 3L22 2"/>
+          </svg>
+        </button>
+      </form>
+      <div class="notices">
+        <p id="privacy">Never share a PIN, password, CVV or full card number.</p>
+        <p>Demo only · Simulated banking data</p>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>

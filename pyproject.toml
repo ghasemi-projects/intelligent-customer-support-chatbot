@@ -22,6 +22,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+api = [
+    "fastapi==0.170.7",
+    "uvicorn==0.58.0",
+    "pydantic==2.14.4",
+]
 runtime = [
     "numpy==2.6.0",
     "onnxruntime==1.23.2",
@@ -43,6 +48,9 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+customer_support = ["frontend/index.html", "frontend/styles.css", "frontend/app.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

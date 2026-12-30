@@ -86,6 +86,19 @@ class ConversationRepository(_CustomerScope):
         )
         return (last or 0) + 1
 
+    def reply_id(self, cid: UUID, sequence: int) -> int | None:
+        return self.session.scalar(
+            select(Message.message_id)
+            .join(Message.conversation)
+            .where(
+                Conversation.customer_id == self.customer_id,
+                Conversation.conversation_id == cid,
+                Message.sequence_number == sequence,
+                Message.role == "assistant",
+            )
+            .with_hint(Conversation, "WITH (HOLDLOCK)", "mssql")
+        )
+
     def owns_reply(self, message_id: int) -> bool:
         return (
             self.session.scalar(

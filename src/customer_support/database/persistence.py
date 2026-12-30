@@ -29,6 +29,7 @@ class Snapshot:
     version: bytes
     operation_id: UUID | None = None
     assistant_message_id: int | None = None
+    reply_sequence: int | None = None
 
 
 def _rebuild(
@@ -240,6 +241,7 @@ class ConversationStore:
             row.row_version,
             self.repo.pending_id(cid, prompt) if prompt else None,
             reply.message_id if reply else None,
+            reply.sequence_number if reply else None,
         )
 
     def rate(self, message_id: int, rating: int) -> None:

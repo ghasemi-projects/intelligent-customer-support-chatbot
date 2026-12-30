@@ -31,6 +31,7 @@ class ChatResult:
     assistant_message_id: int
     confirmation_id: UUID | None
     banking_status: str | None
+    reply_sequence: int
 
 
 class _TurnRouter:
@@ -115,6 +116,16 @@ class ChatService:
     def feedback(self, message_id: int, rating: int, *, customer_id: int) -> None:
         with self.sessions.begin() as session:
             ConversationStore(session, customer_id=customer_id).rate(message_id, rating)
+
+    def feedback_for_reply(
+        self, cid: UUID, sequence: int, rating: int, *, customer_id: int
+    ) -> None:
+        with self.sessions.begin() as session:
+            store = ConversationStore(session, customer_id=customer_id)
+            message_id = store.repo.reply_id(cid, sequence)
+            if message_id is None:
+                raise LookupError("Assistant message unavailable")
+            store.rate(message_id, rating)
 
     def process_message(
         self,
@@ -205,4 +216,5 @@ class ChatService:
                 saved.assistant_message_id,
                 turn.confirmation_id,
                 result.status if result else None,
+                saved.reply_sequence,
             )
